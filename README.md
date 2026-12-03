@@ -75,7 +75,7 @@ Set `TRUST_PROXY=true` only when a trusted HTTPS reverse proxy is directly in fr
 
 | Location | Purpose |
 | --- | --- |
-| `client/src/App.tsx`, `client/src/BookDetails.tsx`, `client/src/BookEditor.tsx` | Personal shelf, book details, and editing |
+| `client/src/LibraryShelf.tsx`, `client/src/BookDetails.tsx`, `client/src/BookEditor.tsx` | Personal shelf, book details, and editing |
 | `client/src/FreeCatalog.tsx`, `client/src/BookReader.tsx`, `client/src/UploadedReader.tsx` | Public classics, plain-text reader, and personal PDF/EPUB reader |
 | `e2e/browser-local-demo.spec.ts` | Browser-local shelf and reading-position regression tests |
 | `client/src/api.ts`, `client/src/local-api.ts` | Server API requests or browser-local demo storage |
