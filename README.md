@@ -1,5 +1,7 @@
 # Bookhaven
 
+[![BookHaven CI](https://github.com/Olatomii/bookhaven/actions/workflows/ci.yml/badge.svg)](https://github.com/Olatomii/bookhaven/actions/workflows/ci.yml)
+
 A full-stack digital library with a private shelf for each reader and a public collection of free classics.
 
 **[Live free demo](https://bookhaven-demo.onrender.com/):** The static build uses browser storage for each visitor's shelf and attached files. It has no account system or cross-device sync. The full-stack server below runs locally and supports private accounts.
@@ -38,7 +40,11 @@ Open `http://localhost:5173`. The Vite development server proxies `/api` to Expr
 ```bash
 npm test
 npm run build
+npx playwright install --only-shell chromium
+npm run test:e2e
 ```
+
+The browser suite builds the same `VITE_DEMO=true` static demo deployed on Render. On desktop and mobile Chromium it checks that a saved shelf entry survives reload and that a classic reopens at the saved reading position. No accounts, external services, or paid infrastructure are required. GitHub Actions runs both the server tests and this browser suite on every pull request.
 
 To serve the production build locally:
 
@@ -69,7 +75,9 @@ Set `TRUST_PROXY=true` only when a trusted HTTPS reverse proxy is directly in fr
 
 | Location | Purpose |
 | --- | --- |
-| `client/src/App.tsx`, `client/src/UploadedReader.tsx` | Reader interface, personal PDF/EPUB reader, and public free-book shelf |
+| `client/src/App.tsx`, `client/src/BookDetails.tsx`, `client/src/BookEditor.tsx` | Personal shelf, book details, and editing |
+| `client/src/FreeCatalog.tsx`, `client/src/BookReader.tsx`, `client/src/UploadedReader.tsx` | Public classics, plain-text reader, and personal PDF/EPUB reader |
+| `e2e/browser-local-demo.spec.ts` | Browser-local shelf and reading-position regression tests |
 | `client/src/api.ts`, `client/src/local-api.ts` | Server API requests or browser-local demo storage |
 | `server/app.mjs` | Authenticated API routes and file downloads |
 | `server/db.mjs` | SQLite schema and book serialization |

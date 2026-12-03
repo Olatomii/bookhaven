@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api, auth } from './api';
-import BookReader from './BookReader';
+import BookDetails from './BookDetails';
+import BookEditor from './BookEditor';
+import FreeCatalog from './FreeCatalog';
+import { empty, filters, palette, type Book, type Form } from './library-model';
 import UploadedReader from './UploadedReader';
 import {
   BookOpen,
   Check,
   ChevronDown,
   CirclePlus,
-  CloudUpload,
   FileText,
   LibraryBig,
   LogOut,
@@ -16,105 +18,16 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
-  Trash2,
   X,
 } from 'lucide-react';
 
-type Status = 'To read' | 'Reading' | 'Finished';
-type Book = {
-  id: string;
-  title: string;
-  author: string;
-  category: string;
-  status: Status;
-  notes: string;
-  addedAt: string;
-  filePath?: string;
-  fileName?: string;
-  fileType?: string;
-};
-type Form = Pick<Book, 'title' | 'author' | 'category' | 'status' | 'notes'>;
-const empty: Form = {
-  title: '',
-  author: '',
-  category: '',
-  status: 'To read',
-  notes: '',
-};
-const filters = ['All books', 'To read', 'Reading', 'Finished'] as const;
-const palettes = [
-  ['#b57353', '#edc4a5'],
-  ['#426e72', '#b5dad7'],
-  ['#6a5d80', '#d2c5de'],
-  ['#a3774b', '#ead6a9'],
-  ['#6d784d', '#d9d7a4'],
-  ['#6b738e', '#c6d0df'],
-];
-function palette(title: string) {
-  return palettes[
-    [...title].reduce((n, c) => n + c.charCodeAt(0), 0) % palettes.length
-  ];
-}
 function messageOf(err: unknown) {
   return err instanceof Error
     ? err.message
     : 'Something went wrong. Please try again.';
 }
 
-type FreeBook = {
-  id: number;
-  title: string;
-  author: string;
-  genre: string;
-  year: string;
-  description: string;
-};
-const freeBooks: FreeBook[] = [
-  { id: 1342, title: 'Pride and Prejudice', author: 'Jane Austen', genre: 'Romance', year: '1813', description: 'Elizabeth Bennet and Mr. Darcy learn that first impressions rarely tell the whole story.' },
-  { id: 11, title: "Alice's Adventures in Wonderland", author: 'Lewis Carroll', genre: 'Fantasy', year: '1865', description: 'Follow Alice down the rabbit hole into a wonderfully strange world.' },
-  { id: 84, title: 'Frankenstein', author: 'Mary Shelley', genre: 'Gothic', year: '1818', description: 'A young scientist creates life and must face the consequences.' },
-  { id: 46, title: 'A Christmas Carol', author: 'Charles Dickens', genre: 'Classic', year: '1843', description: 'A miser is given one night to reconsider the life he has chosen.' },
-  { id: 76, title: 'Adventures of Huckleberry Finn', author: 'Mark Twain', genre: 'Adventure', year: '1884', description: 'A journey down the Mississippi becomes a story of friendship and freedom.' },
-];
-const freeGenres = ['All books', 'Romance', 'Fantasy', 'Gothic', 'Classic', 'Adventure'];
 const demo = import.meta.env.VITE_DEMO === 'true';
-
-function FreeCatalog({ onLibrary, signedIn }: { onLibrary: () => void; signedIn: boolean }) {
-  const [query, setQuery] = useState('');
-  const [genre, setGenre] = useState('All books');
-  const [reading, setReading] = useState<FreeBook | null>(null);
-  const matches = freeBooks.filter(book =>
-    (genre === 'All books' || book.genre === genre) &&
-    (!query.trim() || [book.title, book.author, book.genre].some(value =>
-      value.toLowerCase().includes(query.trim().toLowerCase())))
-  );
-  if (reading) return <BookReader book={reading} onClose={() => setReading(null)} />;
-  return (
-    <div className="free-page">
-      <header className="free-topbar">
-        <div className="brand"><span className="brand-mark"><BookOpen size={20} /></span> bookhaven<span className="brand-dot">.</span></div>
-        <button className="free-library-link" onClick={onLibrary}>{signedIn ? 'My library' : 'Sign in'} <span>↗</span></button>
-      </header>
-      <main className="free-content">
-        <section className="free-hero">
-          <div><span className="eyebrow">OPEN TO EVERY READER</span><h1>Stories worth sharing<span className="period">.</span></h1><p>Discover timeless books you can read for free. No account or payment needed.</p><div className="free-hero-meta"><span>✦ &nbsp; 5 curated classics</span><span>Free EPUB downloads</span></div></div>
-          <div className="free-hero-art" aria-hidden="true"><span/><span/><span/><span/></div>
-        </section>
-        <div className="free-section-heading"><div><span className="eyebrow">THE OPEN SHELF</span><h2>Explore free books</h2></div><p>Read a complete book here or download a copy.</p></div>
-        <div className="free-controls"><label className="search"><Search size={18}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search title or author…" aria-label="Search free books"/></label><div className="free-tags" aria-label="Filter free books">{freeGenres.map(item => <button key={item} className={genre === item ? 'chosen' : ''} onClick={() => setGenre(item)}>{item}</button>)}</div></div>
-        {matches.length ? <div className="free-grid">{matches.map(book => {
-          const [dark, light] = palette(book.title);
-          return <article className="free-card" key={book.id}>
-            <div className="free-cover" style={{ background: `linear-gradient(145deg, ${dark}, ${light})` }}><span>✦</span><strong>{book.title}</strong><i/><small>{book.author}</small></div>
-            <div className="free-card-info"><div className="free-card-label"><span>{book.genre}</span><span>{book.year}</span></div><h3>{book.title}</h3><p className="free-author">by {book.author}</p><p className="free-description">{book.description}</p><div className="free-card-actions"><button className="free-download" onClick={() => setReading(book)}><BookOpen size={16}/> Read now</button><a className="free-source" href={`https://www.gutenberg.org/ebooks/${book.id}`} target="_blank" rel="noopener noreferrer">Download ↗</a></div></div>
-          </article>;
-        })}</div> : <div className="empty"><h3>No books found</h3><p>Try another title, author, or category.</p></div>}
-        <div className="free-note"><BookOpen size={20}/><div><strong>About these editions</strong><p>The complete plain text editions come from Project Gutenberg and retain their full license. They are listed as public domain in the United States. If you are elsewhere, check your local copyright rules and the source's terms before reading or downloading.</p></div></div>
-        <footer>Made for the books you can't forget. <span>✦</span></footer>
-      </main>
-    </div>
-  );
-}
 
 function App() {
   const [user, setUser] = useState<{ name?: string; email?: string } | null>(
@@ -143,7 +56,6 @@ function App() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   async function load(next?: string) {
     setLoading(true);
@@ -650,244 +562,28 @@ function App() {
         />
       )}
       {selected && (
-        <div className="overlay" onClick={() => setSelected(null)}>
-          <div
-            className="detail panel"
-            onClick={e => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Book details"
-          >
-            <button
-              className="close icon-button"
-              onClick={() => setSelected(null)}
-              aria-label="Close"
-            >
-              <X size={21} />
-            </button>
-            <div className="detail-head">
-              <div
-                className="detail-cover"
-                style={{
-                  background: `linear-gradient(145deg, ${palette(selected.title)[0]}, ${palette(selected.title)[1]})`,
-                }}
-              >
-                <span>✦</span>
-                <strong>{selected.title}</strong>
-                <small>{selected.author}</small>
-              </div>
-              <div>
-                <span className="eyebrow">BOOK DETAILS</span>
-                <h2>{selected.title}</h2>
-                <p>by {selected.author}</p>
-                <span
-                  className={`badge ${selected.status.toLowerCase().replace(' ', '-')}`}
-                >
-                  {selected.status}
-                </span>
-              </div>
-            </div>
-            <div className="detail-meta">
-              <div>
-                <span>CATEGORY</span>
-                <strong>{selected.category || 'Uncategorized'}</strong>
-              </div>
-              <div>
-                <span>ADDED</span>
-                <strong>
-                  {new Date(selected.addedAt).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                </strong>
-              </div>
-            </div>
-            {selected.notes && (
-              <div className="notes">
-                <span>YOUR NOTES</span>
-                <p>{selected.notes}</p>
-              </div>
-            )}
-            <div className="file-area">
-              <span>EBOOK FILE</span>
-              {selected.filePath ? (
-                <div className="file-row">
-                  <FileText size={21} />
-                  <span title={selected.fileName}>{selected.fileName}</span>
-                  <button
-                    className="file-read"
-                    onClick={() => readFile(selected)}
-                  >
-                    <BookOpen size={17} /> Read file
-                  </button>
-                  <button
-                    onClick={() => void removeFile(selected)}
-                    aria-label="Remove ebook file"
-                  >
-                    <Trash2 size={17} />
-                  </button>
-                </div>
-              ) : (
-                <p>
-                  No file attached yet. Edit this book to upload a PDF or EPUB.
-                </p>
-              )}
-            </div>
-            <div className="detail-actions">
-              <button className="secondary" onClick={() => openEdit(selected)}>
-                Edit book
-              </button>
-              <button className="danger" onClick={() => void remove(selected)}>
-                <Trash2 size={16} /> Remove
-              </button>
-            </div>
-          </div>
-        </div>
+        <BookDetails
+          selected={selected}
+          onClose={() => setSelected(null)}
+          onRead={() => readFile(selected)}
+          onRemoveFile={() => void removeFile(selected)}
+          onEdit={() => openEdit(selected)}
+          onRemove={() => void remove(selected)}
+        />
       )}
       {readingUpload && <UploadedReader book={readingUpload} onClose={() => setReadingUpload(null)} />}
       {modal && (
-        <div className="overlay" onClick={() => !saving && setModal(false)}>
-          <div
-            className="form-panel panel"
-            onClick={e => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label={editing ? 'Edit book' : 'Add a book'}
-          >
-            <button
-              className="close icon-button"
-              onClick={() => setModal(false)}
-              disabled={saving}
-              aria-label="Close"
-            >
-              <X size={21} />
-            </button>
-            <span className="eyebrow">YOUR COLLECTION</span>
-            <h2>{editing ? 'Edit this book' : 'Add a new book'}</h2>
-            <p className="form-intro">
-              {editing
-                ? 'Update the details on your shelf.'
-                : 'Give this story a place on your shelf.'}
-            </p>
-            <form onSubmit={save}>
-              <div className="field">
-                <label htmlFor="title">
-                  Book title <b>*</b>
-                </label>
-                <input
-                  id="title"
-                  autoFocus
-                  value={form.title}
-                  maxLength={160}
-                  onChange={e => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g. The Midnight Library"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="author">
-                  Author <b>*</b>
-                </label>
-                <input
-                  id="author"
-                  value={form.author}
-                  maxLength={120}
-                  onChange={e => setForm({ ...form, author: e.target.value })}
-                  placeholder="e.g. Matt Haig"
-                />
-              </div>
-              <div className="form-row">
-                <div className="field">
-                  <label htmlFor="category">Category</label>
-                  <input
-                    id="category"
-                    value={form.category}
-                    maxLength={80}
-                    onChange={e =>
-                      setForm({ ...form, category: e.target.value })
-                    }
-                    placeholder="Fiction, History…"
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="status">Reading status</label>
-                  <select
-                    id="status"
-                    value={form.status}
-                    onChange={e =>
-                      setForm({ ...form, status: e.target.value as Status })
-                    }
-                  >
-                    {filters.slice(1).map(item => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="field">
-                <label htmlFor="notes">
-                  Your notes <span>(optional)</span>
-                </label>
-                <textarea
-                  id="notes"
-                  rows={3}
-                  value={form.notes}
-                  maxLength={2000}
-                  onChange={e => setForm({ ...form, notes: e.target.value })}
-                  placeholder="A thought, a quote, or why you picked it up…"
-                />
-              </div>
-              <div className="field">
-                <label>
-                  Ebook file <span>(optional, PDF or EPUB under 3 MB)</span>
-                </label>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept=".pdf,.epub,application/pdf,application/epub+zip"
-                  hidden
-                  onChange={e => chooseFile(e.target.files?.[0])}
-                />
-                <button
-                  type="button"
-                  className="upload-box"
-                  onClick={() => fileRef.current?.click()}
-                >
-                  <CloudUpload size={22} />
-                  <span>
-                    {pendingFile
-                      ? pendingFile.name
-                      : editing?.fileName
-                        ? `Replace ${editing.fileName}`
-                        : 'Choose a file to attach'}
-                  </span>
-                </button>
-              </div>
-              {formError && (
-                <div className="alert" role="alert">
-                  {formError}
-                </div>
-              )}
-              <div className="form-actions">
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => setModal(false)}
-                  disabled={saving}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="primary" disabled={saving}>
-                  {saving
-                    ? 'Saving…'
-                    : editing
-                      ? 'Save changes'
-                      : 'Add to library'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <BookEditor
+          editing={editing}
+          form={form}
+          setForm={setForm}
+          pendingFile={pendingFile}
+          chooseFile={chooseFile}
+          saving={saving}
+          formError={formError}
+          save={save}
+          onClose={() => setModal(false)}
+        />
       )}
     </div>
   );
